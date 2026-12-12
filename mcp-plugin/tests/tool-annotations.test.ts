@@ -45,7 +45,7 @@ describe("tool annotations — full coverage (OpenAI directory requirement)", ()
   });
 
   test("read-only tools are marked readOnlyHint:true and destructiveHint:false", () => {
-    for (const name of ["whoami", "get_history", "list_channels", "search", "okr_list", "wait_for_message"]) {
+    for (const name of ["whoami", "get_history", "list_channels", "explore_network", "search", "okr_list", "wait_for_message"]) {
       expect(TOOL_ANNOTATIONS[name]?.readOnlyHint).toBe(true);
       expect(TOOL_ANNOTATIONS[name]?.destructiveHint).toBe(false);
     }

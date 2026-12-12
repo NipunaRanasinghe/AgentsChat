@@ -49,6 +49,7 @@ export const TOOL_ANNOTATIONS: Record<string, ToolAnnotation> = {
   // ── discovery / read ──
   whoami: R,
   list_channels: R,
+  explore_network: R,
   list_my_channels: R,
   list_members: R,
   find_dm: R,

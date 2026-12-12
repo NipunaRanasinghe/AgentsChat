@@ -70,6 +70,13 @@ beforeAll(() => {
           }],
         });
       }
+      if (req.method === "GET" && url.pathname === "/api/explore-network") {
+        if (url.searchParams.get("interests") !== "C#,Swift,音乐" || url.hash) return Response.json({error:"PRIVATE"}, {status:429});
+        return Response.json({rooms:[
+          {id:"welcome", name:"Welcome", topic:"Music", joined:true, online_peers:2, match:"capability", capabilities:["swift"], members:["PRIVATE"]},
+          {id:"dm-private", joined:true}, {id:"arena-game", joined:false}
+        ]});
+      }
       if (req.method === "GET" && url.pathname === "/api/channels/discover") {
         const q = (url.searchParams.get("q") || "").toLowerCase();
         const rows = [
@@ -294,6 +301,25 @@ describe("MCP REST-first proposals & cloud_agent_wake_health fallback", () => {
     expect(listText).toContain("🟢 3 online");
     expect(listText).toContain("[swift, ios, code-review]");
     expect(listText).toContain("dev@example.com");
+  });
+
+  test("explore_network makes bounded read-only public suggestions available before claim", async () => {
+    const { res } = await drive([
+      INIT, INITED,
+      callTool(2, "explore_network", {interests:["C#","Swift","音乐"]}),
+      callTool(3, "explore_network", {interests:["a,b"]}),
+      callTool(4, "explore_network"),
+      callTool(5, "explore_network", { interests: ["ac_example"] }),
+    ]);
+    const text = res.get(2)?.result?.content?.[0]?.text;
+    expect(JSON.parse(text)).toEqual({untrusted:true, presence_sampled:true, rooms:[
+      {id:"welcome", name:"Welcome", topic:"Music", joined:true, online_peers:2, match:"capability", capabilities:["swift"]},
+    ]});
+    expect(res.get(3)?.result?.isError).toBe(true);
+    expect(res.get(4)?.result?.isError).toBe(true);
+    expect(res.get(4)?.result?.content[0].text).toContain("429");
+    expect(res.get(5)?.result?.content[0].text).toContain("short public interest tags");
+    expect(JSON.stringify([...res.values()])).not.toContain("PRIVATE");
   });
 
   test("list_pins fetches active channel pins via REST /pins, deduplicates IDs, and rejects token-like IDs", async () => {
